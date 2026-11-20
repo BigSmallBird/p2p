@@ -1,0 +1,8 @@
+/Users/bigsmallbird/project/P2P/peer/src/test/java/com/p2p/peer/files/FileIndexerTest.java
+/Users/bigsmallbird/project/P2P/peer/src/test/java/com/p2p/peer/net/ConnectionManagerTest.java
+/Users/bigsmallbird/project/P2P/peer/src/test/java/com/p2p/peer/net/DataProtocolTest.java
+/Users/bigsmallbird/project/P2P/peer/src/test/java/com/p2p/peer/net/SignalingClientIntegrationTest.java
+/Users/bigsmallbird/project/P2P/peer/src/test/java/com/p2p/peer/net/StunClientTest.java
+/Users/bigsmallbird/project/P2P/peer/src/test/java/com/p2p/peer/runtime/PeerStateTest.java
+/Users/bigsmallbird/project/P2P/peer/src/test/java/com/p2p/peer/transfer/TransferServiceTest.java
+/Users/bigsmallbird/project/P2P/peer/src/test/java/com/p2p/peer/web/PeerWebControllerTest.java

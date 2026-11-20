@@ -1,0 +1,21 @@
+spring:
+  main:
+    headless: false        # 允许弹出系统目录选择框
+
+server:
+  address: 127.0.0.1       # 本地管理页面仅本机可访问（需要远程访问可改为 0.0.0.0）
+  port: 8081
+
+peer:
+  id: ""                                  # 为空则每次启动生成随机 UUID；演示时建议固定
+  signaling-url: ws://127.0.0.1:8080/ws
+  shared-dirs: []                         # 共享目录列表
+  download-dir: ./downloads
+  stun-server: ""                         # 例：101.200.152.13:3478（为空则只上报内网候选）
+  udp-port: 0                             # 0 = 随机端口
+  heartbeat-ms: 10000
+  chunk-size: 262144
+
+logging:
+  level:
+    com.p2p: INFO

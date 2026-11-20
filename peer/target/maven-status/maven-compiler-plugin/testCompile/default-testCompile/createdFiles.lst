@@ -1,0 +1,10 @@
+com/p2p/peer/transfer/TransferServiceTest.class
+com/p2p/peer/files/FileIndexerTest.class
+com/p2p/peer/transfer/TransferServiceTest$ForwardingListener.class
+com/p2p/peer/net/ConnectionManagerTest$TestListener.class
+com/p2p/peer/net/StunClientTest.class
+com/p2p/peer/net/SignalingClientIntegrationTest.class
+com/p2p/peer/net/ConnectionManagerTest.class
+com/p2p/peer/web/PeerWebControllerTest.class
+com/p2p/peer/runtime/PeerStateTest.class
+com/p2p/peer/net/DataProtocolTest.class

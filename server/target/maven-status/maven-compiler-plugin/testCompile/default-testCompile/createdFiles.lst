@@ -1,0 +1,4 @@
+com/p2p/server/SignalingIntegrationTest.class
+com/p2p/server/web/DashboardControllerTest.class
+com/p2p/server/SignalingIntegrationTest$TestClient.class
+com/p2p/server/stun/StunServerTest.class

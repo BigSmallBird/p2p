@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: p2p-signaling-server
+
+p2p:
+  relay-addr: 127.0.0.1:9000
+  heartbeat-timeout-ms: 30000
+  heartbeat-scan-ms: 5000
+  register-timeout-ms: 10000
+  search-limit: 20
+  max-candidates: 10
+  connect-session-ttl-ms: 600000
+  stun-enabled: true
+  stun-port: 3478
+
+logging:
+  level:
+    com.p2p: INFO

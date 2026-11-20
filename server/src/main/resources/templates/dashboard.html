@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="5">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>P2P 信令服务 · 控制台</title>
+    <style>
+        :root { color-scheme: dark; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #0b1220;
+            color: #e2e8f0;
+        }
+        header {
+            padding: 18px 28px;
+            border-bottom: 1px solid #1e293b;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        h1 { font-size: 17px; margin: 0; letter-spacing: .5px; }
+        .muted { color: #94a3b8; font-size: 12px; }
+        main { padding: 24px 28px; display: grid; gap: 22px; }
+        .cards { display: flex; gap: 14px; flex-wrap: wrap; }
+        .card {
+            background: #101a2e;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 14px 20px;
+            min-width: 150px;
+        }
+        .card .num { font-size: 26px; font-weight: 600; color: #38bdf8; line-height: 1.2; }
+        .card .label { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+        section { background: #101a2e; border: 1px solid #1e293b; border-radius: 10px; overflow: hidden; }
+        section h2 {
+            font-size: 13px;
+            margin: 0;
+            padding: 12px 18px;
+            border-bottom: 1px solid #1e293b;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: left; padding: 10px 18px; border-bottom: 1px solid #16233c; vertical-align: top; }
+        th { color: #94a3b8; font-weight: 500; font-size: 12px; white-space: nowrap; }
+        tbody tr:last-child td { border-bottom: none; }
+        code { font-size: 12px; color: #7dd3fc; word-break: break-all; }
+        .pill {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: #052e2b;
+            color: #6ee7b7;
+            font-size: 11px;
+            margin: 0 6px 4px 0;
+            white-space: nowrap;
+        }
+        .empty { padding: 18px; color: #64748b; font-size: 13px; }
+        .warn { color: #fbbf24; font-size: 12px; }
+        footer { padding: 0 28px 26px; color: #475569; font-size: 12px; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>P2P 信令服务 · 控制台</h1>
+    <span class="muted">
+        自动刷新 5s · <span th:text="${now}">--</span>
+        · 中继 <code th:text="${relayAddr}">--</code>
+        · STUN :<span th:text="${stunPort}">0</span>
+    </span>
+</header>
+
+<main>
+    <div class="cards">
+        <div class="card">
+            <div class="num" th:text="${onlineCount}">0</div>
+            <div class="label">在线设备</div>
+        </div>
+        <div class="card">
+            <div class="num" th:text="${fileCount}">0</div>
+            <div class="label">索引文件</div>
+        </div>
+        <div class="card">
+            <div class="num" th:text="${sessionCount}">0</div>
+            <div class="label">连接会话</div>
+        </div>
+    </div>
+
+    <section>
+        <h2>在线设备</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>peerId</th>
+                <th>候选地址</th>
+                <th>积分</th>
+                <th>持有文件</th>
+                <th>上线时间</th>
+                <th>空闲</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(peers)}">
+                <td colspan="6" class="empty">暂无在线设备</td>
+            </tr>
+            <tr th:each="p : ${peers}">
+                <td><code th:text="${p.peerId}">peer</code></td>
+                <td><code th:text="${p.candidates}">addr</code></td>
+                <td th:text="${p.score}">0</td>
+                <td th:text="${p.fileCount}">0</td>
+                <td th:text="${p.registeredAt}">--</td>
+                <td th:text="|${p.idleSeconds}s|">0s</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>文件索引</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>文件名</th>
+                <th>大小</th>
+                <th>分块</th>
+                <th>fileId</th>
+                <th>在线持有者（积分）</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(files)}">
+                <td colspan="5" class="empty">暂无文件</td>
+            </tr>
+            <tr th:each="f : ${files}">
+                <td th:text="${f.name}">file</td>
+                <td th:text="${f.size}">0 B</td>
+                <td th:text="|${f.chunkCount} × ${f.chunkSize} B|">0</td>
+                <td><code th:text="${f.fileId}">id</code></td>
+                <td>
+                    <span th:each="h : ${f.holders}" class="pill">
+                        <span th:text="|${h.peerId} · ${h.score}|"></span>
+                    </span>
+                    <span th:if="${#lists.isEmpty(f.holders)}" class="warn">无在线持有者</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<footer>数据为服务内存实时状态：在线设备依赖心跳（30s 超时），文件索引随 REGISTER / FILE_UPDATE 更新。</footer>
+</body>
+</html>
