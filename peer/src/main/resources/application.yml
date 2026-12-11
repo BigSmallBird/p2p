@@ -5,6 +5,9 @@ spring:
 server:
   address: 127.0.0.1       # 本地管理页面仅本机可访问（需要远程访问可改为 0.0.0.0）
   port: 8081
+  servlet:
+    session:
+      tracking-modes: cookie
 
 peer:
   id: ""                                  # 为空则每次启动生成随机 UUID；演示时建议固定

@@ -3,6 +3,7 @@ package com.p2p.peer.web;
 import com.p2p.peer.runtime.PeerState;
 import com.p2p.peer.transfer.TransferService;
 import com.p2p.protocol.Messages.Candidates;
+import com.p2p.protocol.Messages.Holder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,6 +47,12 @@ public class PeerWebController {
     public String index(Model model) {
         fill(model);
         return "peer";
+    }
+
+    @GetMapping("/ui/status")
+    public String status(Model model) {
+        fillStatus(model);
+        return "peer-status :: snapshot";
     }
 
     @PostMapping("/signaling")
@@ -105,14 +112,16 @@ public class PeerWebController {
     }
 
     @PostMapping("/download")
-    public String download(@RequestParam("fileId") String fileId, RedirectAttributes ra) {
+    public String download(@RequestParam("fileId") String fileId,
+                           @RequestParam(value = "keyword", required = false) String keyword,
+                           RedirectAttributes ra) {
         try {
             state.startDownload(fileId);
             ra.addFlashAttribute("message", "已开始下载，进度见页面下方「下载任务」");
         } catch (Exception e) {
             ra.addFlashAttribute("error", "下载失败：" + e.getMessage());
         }
-        return "redirect:/";
+        return backToSearch(keyword, ra);
     }
 
     @GetMapping("/search")
@@ -120,9 +129,16 @@ public class PeerWebController {
                          Model model) {
         fill(model);
         if (keyword != null && !keyword.isBlank()) {
-            model.addAttribute("keyword", keyword.trim());
+            String query = keyword.trim();
+            model.addAttribute("keyword", query);
             try {
-                model.addAttribute("searchResult", state.search(keyword.trim()));
+                String localPeerId = state.peerId();
+                List<SearchRow> results = state.search(query).files().stream()
+                        .map(file -> new SearchRow(file.fileId(), file.name(), humanSize(file.size()),
+                                file.chunkCount(), file.holders(), file.holders().stream()
+                                        .anyMatch(holder -> !holder.peerId().equals(localPeerId))))
+                        .toList();
+                model.addAttribute("searchFiles", results);
             } catch (Exception e) {
                 model.addAttribute("error", "搜索失败：" + e.getMessage());
             }
@@ -131,8 +147,10 @@ public class PeerWebController {
     }
 
     @GetMapping("/meta")
-    public String meta(@RequestParam("fileId") String fileId, Model model) {
+    public String meta(@RequestParam("fileId") String fileId,
+                       @RequestParam(value = "keyword", required = false) String keyword, Model model) {
         fill(model);
+        model.addAttribute("keyword", keyword);
         try {
             model.addAttribute("meta", state.fileMeta(fileId));
         } catch (Exception e) {
@@ -144,6 +162,7 @@ public class PeerWebController {
     @PostMapping("/connect")
     public String connect(@RequestParam("targetPeerId") String targetPeerId,
                           @RequestParam(value = "fileId", required = false) String fileId,
+                          @RequestParam(value = "keyword", required = false) String keyword,
                           RedirectAttributes ra) {
         try {
             state.requestConnect(targetPeerId,
@@ -153,7 +172,15 @@ public class PeerWebController {
         } catch (RuntimeException e) {
             ra.addFlashAttribute("error", "发送失败：" + e.getMessage());
         }
-        return "redirect:/";
+        return backToSearch(keyword, ra);
+    }
+
+    private static String backToSearch(String keyword, RedirectAttributes ra) {
+        if (keyword == null || keyword.isBlank()) {
+            return "redirect:/";
+        }
+        ra.addAttribute("keyword", keyword.trim());
+        return "redirect:/search";
     }
 
     private void fill(Model model) {
@@ -163,14 +190,18 @@ public class PeerWebController {
                 .toList();
 
         model.addAttribute("peerId", state.peerId());
-        model.addAttribute("candidates", String.join(", ", state.candidates()));
-        model.addAttribute("score", state.score());
-        model.addAttribute("connected", state.connected());
         model.addAttribute("signalingUrl", state.signalingUrl());
         model.addAttribute("sharedDirs", state.sharedDirs());
         model.addAttribute("files", rows);
-        model.addAttribute("fileCount", rows.size());
         model.addAttribute("downloadDir", state.downloadDir());
+        fillStatus(model);
+    }
+
+    private void fillStatus(Model model) {
+        model.addAttribute("candidates", String.join(", ", state.candidates()));
+        model.addAttribute("score", state.score());
+        model.addAttribute("connected", state.connected());
+        model.addAttribute("fileCount", state.files().size());
         model.addAttribute("uptime", state.uptimeSeconds());
 
         Candidates last = state.lastCandidates();
@@ -187,20 +218,13 @@ public class PeerWebController {
         List<DownloadRow> downloads = state.downloads().stream()
                 .map(task -> new DownloadRow(
                         task.meta().name(), task.doneChunks(), task.totalChunks(),
-                        task.percent(), statusText(task.status()), task.error()))
+                        task.percent(), task.status(), task.error()))
                 .sorted(Comparator.comparing(DownloadRow::name))
                 .toList();
         model.addAttribute("downloads", downloads);
-        model.addAttribute("downloadsRunning",
-                downloads.stream().anyMatch(row -> "运行中".equals(row.status())));
-    }
-
-    private static String statusText(TransferService.DownloadTask.Status status) {
-        return switch (status) {
-            case RUNNING -> "运行中";
-            case COMPLETED -> "已完成";
-            case FAILED -> "失败";
-        };
+        model.addAttribute("runningCount", downloads.stream()
+                .filter(row -> row.status() == TransferService.DownloadTask.Status.RUNNING)
+                .count());
     }
 
     private static String humanSize(long bytes) {
@@ -222,7 +246,11 @@ public class PeerWebController {
                           int chunkCount, String fileId) {
     }
 
+    public record SearchRow(String fileId, String name, String sizeText,
+                            int chunkCount, List<Holder> holders, boolean downloadable) {
+    }
+
     public record DownloadRow(String name, int done, int total, int percent,
-                              String status, String error) {
+                              TransferService.DownloadTask.Status status, String error) {
     }
 }

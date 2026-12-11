@@ -2,157 +2,134 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="5">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>P2P 信令服务 · 控制台</title>
-    <style>
-        :root { color-scheme: dark; }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-            background: #0b1220;
-            color: #e2e8f0;
-        }
-        header {
-            padding: 18px 28px;
-            border-bottom: 1px solid #1e293b;
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        h1 { font-size: 17px; margin: 0; letter-spacing: .5px; }
-        .muted { color: #94a3b8; font-size: 12px; }
-        main { padding: 24px 28px; display: grid; gap: 22px; }
-        .cards { display: flex; gap: 14px; flex-wrap: wrap; }
-        .card {
-            background: #101a2e;
-            border: 1px solid #1e293b;
-            border-radius: 10px;
-            padding: 14px 20px;
-            min-width: 150px;
-        }
-        .card .num { font-size: 26px; font-weight: 600; color: #38bdf8; line-height: 1.2; }
-        .card .label { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-        section { background: #101a2e; border: 1px solid #1e293b; border-radius: 10px; overflow: hidden; }
-        section h2 {
-            font-size: 13px;
-            margin: 0;
-            padding: 12px 18px;
-            border-bottom: 1px solid #1e293b;
-            color: #cbd5e1;
-            font-weight: 600;
-        }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th, td { text-align: left; padding: 10px 18px; border-bottom: 1px solid #16233c; vertical-align: top; }
-        th { color: #94a3b8; font-weight: 500; font-size: 12px; white-space: nowrap; }
-        tbody tr:last-child td { border-bottom: none; }
-        code { font-size: 12px; color: #7dd3fc; word-break: break-all; }
-        .pill {
-            display: inline-block;
-            padding: 2px 9px;
-            border-radius: 999px;
-            background: #052e2b;
-            color: #6ee7b7;
-            font-size: 11px;
-            margin: 0 6px 4px 0;
-            white-space: nowrap;
-        }
-        .empty { padding: 18px; color: #64748b; font-size: 13px; }
-        .warn { color: #fbbf24; font-size: 12px; }
-        footer { padding: 0 28px 26px; color: #475569; font-size: 12px; }
-    </style>
+    <title>中心索引 · P2P 文件共享</title>
+    <link rel="stylesheet" th:href="@{/ui/console.css}">
+    <script defer th:src="@{/ui/console.js}"></script>
 </head>
-<body>
-<header>
-    <h1>P2P 信令服务 · 控制台</h1>
-    <span class="muted">
-        自动刷新 5s · <span th:text="${now}">--</span>
-        · 中继 <code th:text="${relayAddr}">--</code>
-        · STUN :<span th:text="${stunPort}">0</span>
-    </span>
-</header>
+<body th:attr="data-poll-url=@{/ui/status}" data-poll-interval="5000">
+<a class="skip-link" href="#content">跳到主内容</a>
+<aside class="sidebar">
+    <a class="brand" th:href="@{/}">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span><strong>P2P Index</strong><small>文件共享</small></span>
+    </a>
+    <nav class="app-nav" aria-label="索引服务导航">
+        <a href="#overview" aria-current="location"><i class="icon icon-grid" aria-hidden="true"></i>服务概览</a>
+        <a href="#devices"><i class="icon icon-node" aria-hidden="true"></i>在线设备</a>
+        <a href="#file-index"><i class="icon icon-file" aria-hidden="true"></i>文件索引</a>
+    </nav>
+    <div class="sidebar-foot">
+        <dl class="definition-list service-details">
+            <div><dt>UDP 中继</dt><dd><code th:text="${relayAddr}"></code></dd></div>
+            <div><dt>STUN</dt><dd th:text="${stunEnabled} ? |UDP ${stunPort}| : '已关闭'"></dd></div>
+        </dl>
+    </div>
+</aside>
 
-<main>
-    <div class="cards">
-        <div class="card">
-            <div class="num" th:text="${onlineCount}">0</div>
-            <div class="label">在线设备</div>
+<main class="workspace" id="content" tabindex="-1" th:fragment="content">
+    <header class="page-heading" id="overview">
+        <h1>中心索引控制台</h1>
+        <div class="page-actions">
+            <span class="muted" data-live="updated" th:text="|更新于 ${now}|"></span>
+            <button type="button" class="button button-secondary" data-refresh hidden>刷新</button>
+            <noscript><a class="button button-secondary" href="">刷新</a></noscript>
         </div>
-        <div class="card">
-            <div class="num" th:text="${fileCount}">0</div>
-            <div class="label">索引文件</div>
-        </div>
-        <div class="card">
-            <div class="num" th:text="${sessionCount}">0</div>
-            <div class="label">连接会话</div>
+    </header>
+    <p class="notice notice-warning" role="status" data-poll-error hidden>状态刷新失败。请使用「刷新」重试。</p>
+    <div class="sr-only" data-announcement aria-live="polite"></div>
+
+    <div class="metrics" data-live="metrics">
+        <a class="metric" href="#devices">
+            <span class="metric-label">在线设备</span>
+            <strong th:text="${onlineCount}"></strong>
+            <span class="metric-icon" aria-hidden="true"><i class="icon icon-node"></i></span>
+        </a>
+        <a class="metric" href="#file-index">
+            <span class="metric-label">索引文件</span>
+            <strong th:text="${fileCount}"></strong>
+            <span class="metric-icon" aria-hidden="true"><i class="icon icon-file"></i></span>
+        </a>
+        <div class="metric">
+            <span class="metric-label">连接会话</span>
+            <strong th:text="${sessionCount}"></strong>
+            <span class="metric-icon" aria-hidden="true"><i class="icon icon-link"></i></span>
         </div>
     </div>
 
-    <section>
-        <h2>在线设备</h2>
-        <table>
-            <thead>
-            <tr>
-                <th>peerId</th>
-                <th>候选地址</th>
-                <th>积分</th>
-                <th>持有文件</th>
-                <th>上线时间</th>
-                <th>空闲</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:if="${#lists.isEmpty(peers)}">
-                <td colspan="6" class="empty">暂无在线设备</td>
-            </tr>
-            <tr th:each="p : ${peers}">
-                <td><code th:text="${p.peerId}">peer</code></td>
-                <td><code th:text="${p.candidates}">addr</code></td>
-                <td th:text="${p.score}">0</td>
-                <td th:text="${p.fileCount}">0</td>
-                <td th:text="${p.registeredAt}">--</td>
-                <td th:text="|${p.idleSeconds}s|">0s</td>
-            </tr>
-            </tbody>
-        </table>
+    <section class="panel" id="devices" aria-labelledby="devices-title">
+        <header class="panel-heading"><h2 id="devices-title">在线设备</h2></header>
+        <div data-live="devices">
+            <div class="empty-state" th:if="${#lists.isEmpty(peers)}">
+                <span class="empty-icon" aria-hidden="true"><i class="icon icon-node"></i></span>
+                <div><strong>暂无在线设备</strong><p class="muted">节点连接并注册后会出现在这里。</p></div>
+            </div>
+            <div class="table-scroll" th:unless="${#lists.isEmpty(peers)}" tabindex="0" role="region"
+                 aria-labelledby="devices-title">
+                <table>
+                    <thead>
+                    <tr>
+                        <th scope="col">节点 ID</th><th scope="col">候选地址</th><th scope="col">积分</th>
+                        <th scope="col">持有文件</th><th scope="col">上线时间</th><th scope="col">距上次心跳</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="peer : ${peers}">
+                        <th scope="row"><code th:text="${peer.peerId}"></code></th>
+                        <td><code th:text="${peer.candidates}"></code></td>
+                        <td><span class="pill pill-success" th:text="${peer.score}"></span></td>
+                        <td th:text="${peer.fileCount}"></td>
+                        <td class="nowrap" th:text="${peer.registeredAt}"></td>
+                        <td class="nowrap" th:text="|${peer.idleSeconds} 秒|"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </section>
 
-    <section>
-        <h2>文件索引</h2>
-        <table>
-            <thead>
-            <tr>
-                <th>文件名</th>
-                <th>大小</th>
-                <th>分块</th>
-                <th>fileId</th>
-                <th>在线持有者（积分）</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:if="${#lists.isEmpty(files)}">
-                <td colspan="5" class="empty">暂无文件</td>
-            </tr>
-            <tr th:each="f : ${files}">
-                <td th:text="${f.name}">file</td>
-                <td th:text="${f.size}">0 B</td>
-                <td th:text="|${f.chunkCount} × ${f.chunkSize} B|">0</td>
-                <td><code th:text="${f.fileId}">id</code></td>
-                <td>
-                    <span th:each="h : ${f.holders}" class="pill">
-                        <span th:text="|${h.peerId} · ${h.score}|"></span>
-                    </span>
-                    <span th:if="${#lists.isEmpty(f.holders)}" class="warn">无在线持有者</span>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+    <section class="panel" id="file-index" aria-labelledby="index-title">
+        <header class="panel-heading">
+            <h2 id="index-title">文件索引</h2>
+            <input type="search" class="table-search" aria-label="按文件名或 ID 筛选"
+                   placeholder="筛选文件名或 ID" data-filter="indexed-files" hidden>
+        </header>
+        <div data-live="index">
+            <div class="empty-state" th:if="${#lists.isEmpty(files)}">
+                <span class="empty-icon" aria-hidden="true"><i class="icon icon-file"></i></span>
+                <div><strong>暂无索引文件</strong><p class="muted">在线节点分享文件后会自动更新。</p></div>
+            </div>
+            <div class="table-scroll" th:unless="${#lists.isEmpty(files)}" tabindex="0" role="region"
+                 aria-labelledby="index-title">
+                <table id="indexed-files">
+                    <thead>
+                    <tr>
+                        <th scope="col">文件名</th><th scope="col">大小</th><th scope="col">分块</th>
+                        <th scope="col">文件 ID</th><th scope="col">在线持有者</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="file : ${files}" th:attr="data-filter-row=|${file.name} ${file.fileId}|">
+                        <th scope="row" class="breakable" th:text="${file.name}"></th>
+                        <td class="nowrap" th:text="${file.size}"></td>
+                        <td class="nowrap" th:text="|${file.chunkCount} × ${file.chunkSize} B|"></td>
+                        <td><code th:text="${file.fileId}"></code></td>
+                        <td>
+                            <ul class="holder-list" th:unless="${#lists.isEmpty(file.holders)}">
+                                <li th:each="holder : ${file.holders}">
+                                    <code th:text="${holder.peerId}"></code>
+                                    <span class="pill pill-neutral" th:text="|${holder.score} 分|"></span>
+                                </li>
+                            </ul>
+                            <span class="muted" th:if="${#lists.isEmpty(file.holders)}">无在线持有者</span>
+                        </td>
+                    </tr>
+                    <tr data-filter-empty hidden><td colspan="5" class="empty-cell">没有匹配的文件。</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </section>
 </main>
-
-<footer>数据为服务内存实时状态：在线设备依赖心跳（30s 超时），文件索引随 REGISTER / FILE_UPDATE 更新。</footer>
 </body>
 </html>

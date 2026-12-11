@@ -27,5 +27,6 @@
     <properties>
         <!-- 编译目标 Java 17：Spring Boot 3 支持的最低 LTS，兼容性最好 -->
         <java.version>17</java.version>
+        <console.assets.dir>${project.basedir}/../ui</console.assets.dir>
     </properties>
 </project>
