@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="snapshot">
+    <span th:replace="~{:: signal}"></span>
+    <div th:replace="~{:: metrics}"></div>
+    <div th:replace="~{:: downloads}"></div>
+    <div th:replace="~{:: diagnostics}"></div>
+</th:block>
+
+<span data-live="signal" class="pill status-pill" th:fragment="signal"
+      th:classappend="${connected} ? 'pill-success' : 'pill-warning'">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span th:text="${connected} ? '信令已连接' : '信令重连中'"></span>
+</span>
+
+<div class="metrics" data-live="metrics" th:fragment="metrics">
+    <a class="metric" href="#local-files">
+        <span class="metric-label">共享文件</span>
+        <strong th:text="${fileCount}"></strong>
+        <span class="metric-icon" aria-hidden="true"><i class="icon icon-file"></i></span>
+    </a>
+    <a class="metric" href="#downloads">
+        <span class="metric-label">下载中</span>
+        <strong th:text="${runningCount}"></strong>
+        <span class="metric-icon" aria-hidden="true"><i class="icon icon-download"></i></span>
+    </a>
+    <div class="metric">
+        <span class="metric-label">上传积分</span>
+        <strong th:text="${score}"></strong>
+        <span class="metric-icon" aria-hidden="true"><i class="icon icon-score"></i></span>
+    </div>
+</div>
+
+<div data-live="downloads" th:fragment="downloads">
+    <div class="empty-state" th:if="${#lists.isEmpty(downloads)}">
+        <span class="empty-icon" aria-hidden="true"><i class="icon icon-download"></i></span>
+        <div><strong>暂无下载任务</strong><p class="muted">在搜索结果中选择文件开始下载。</p></div>
+    </div>
+    <ul class="item-list" th:unless="${#lists.isEmpty(downloads)}">
+        <li th:each="download : ${downloads}" th:with="status=${download.status.name()}" class="download-item">
+            <div class="download-title">
+                <strong class="breakable" th:text="${download.name}"></strong>
+                <span th:switch="${status}">
+                    <span th:case="'COMPLETED'" class="pill pill-success">已完成</span>
+                    <span th:case="'FAILED'" class="pill pill-error">失败</span>
+                    <span th:case="*" class="pill pill-neutral">下载中</span>
+                </span>
+            </div>
+            <progress max="100" th:value="${download.percent}" th:attr="aria-label=|${download.name} 的下载进度|"></progress>
+            <div class="progress-info muted">
+                <span th:text="|${download.done} / ${download.total} 块|"></span>
+                <strong th:text="|${download.percent}%|"></strong>
+            </div>
+            <p class="error-text breakable" th:if="${download.error != null}" th:text="${download.error}"></p>
+        </li>
+    </ul>
+</div>
+
+<div data-live="diagnostics" th:fragment="diagnostics" class="diagnostic-body">
+    <dl class="definition-list">
+        <div><dt>运行时长</dt><dd th:text="|${uptime} 秒|"></dd></div>
+        <div><dt>本机候选地址</dt><dd><code th:text="${candidates}"></code></dd></div>
+        <div th:if="${lastPeerId != null}"><dt>最近连接对端</dt><dd><code th:text="${lastPeerId}"></code></dd></div>
+        <div th:if="${lastCandidates != null}"><dt>对端候选地址</dt><dd><code th:text="${lastCandidates}"></code></dd></div>
+        <div th:if="${lastRelay != null}"><dt>中继地址</dt><dd><code th:text="${lastRelay}"></code></dd></div>
+        <div th:if="${connectionState != null}"><dt>当前连接状态</dt><dd th:text="${connectionState}"></dd></div>
+        <div th:if="${lastConnectMode != null}">
+            <dt>最近建连结果</dt><dd th:text="|${lastConnectMode} · ${lastConnectCostMs} ms|"></dd>
+        </div>
+    </dl>
+    <p class="error-text breakable" th:if="${lastConnectError}" th:text="${lastConnectError}"></p>
+</div>
+</body>
+</html>

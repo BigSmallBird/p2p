@@ -35,6 +35,17 @@ public class DashboardController {
 
     @GetMapping("/")
     public String dashboard(Model model) {
+        fill(model);
+        return "dashboard";
+    }
+
+    @GetMapping("/ui/status")
+    public String status(Model model) {
+        fill(model);
+        return "dashboard :: content";
+    }
+
+    private void fill(Model model) {
         long now = System.currentTimeMillis();
 
         List<PeerRow> peers = registry.peers.values().stream()
@@ -66,8 +77,8 @@ public class DashboardController {
         model.addAttribute("sessionCount", registry.connSessions.size());
         model.addAttribute("now", TIME.format(Instant.now()));
         model.addAttribute("relayAddr", props.getRelayAddr());
+        model.addAttribute("stunEnabled", props.isStunEnabled());
         model.addAttribute("stunPort", props.getStunPort());
-        return "dashboard";
     }
 
     private List<Holder> holders(String fileId) {

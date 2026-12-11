@@ -3,279 +3,223 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta th:if="${downloadsRunning}" http-equiv="refresh" content="2">
-    <title>P2P Peer · 本地节点</title>
-    <style>
-        :root { color-scheme: dark; }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-            background: #0b1220;
-            color: #e2e8f0;
-        }
-        header {
-            padding: 18px 28px;
-            border-bottom: 1px solid #1e293b;
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        h1 { font-size: 17px; margin: 0; letter-spacing: .5px; }
-        a { color: #7dd3fc; text-decoration: none; }
-        .muted { color: #94a3b8; font-size: 12px; }
-        main { padding: 22px 28px 32px; display: grid; gap: 20px; max-width: 1150px; }
-        .banner { padding: 10px 14px; border-radius: 8px; font-size: 13px; }
-        .banner.ok { background: #052e2b; color: #6ee7b7; border: 1px solid #065f46; }
-        .banner.err { background: #3f1d1d; color: #fca5a5; border: 1px solid #7f1d1d; }
-        .cards { display: flex; gap: 14px; flex-wrap: wrap; }
-        .card {
-            background: #101a2e;
-            border: 1px solid #1e293b;
-            border-radius: 10px;
-            padding: 14px 18px;
-            min-width: 150px;
-            max-width: 420px;
-        }
-        .card .num { font-size: 24px; font-weight: 600; color: #38bdf8; line-height: 1.2; }
-        .card .label { font-size: 12px; color: #94a3b8; margin-top: 4px; }
-        .card code { font-size: 12px; color: #7dd3fc; word-break: break-all; }
-        section { background: #101a2e; border: 1px solid #1e293b; border-radius: 10px; overflow: hidden; }
-        section h2 {
-            font-size: 13px; margin: 0; padding: 12px 18px;
-            border-bottom: 1px solid #1e293b; color: #cbd5e1; font-weight: 600;
-        }
-        section .body { padding: 14px 18px; display: grid; gap: 12px; }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th, td { text-align: left; padding: 9px 18px; border-bottom: 1px solid #16233c; vertical-align: top; }
-        th { color: #94a3b8; font-weight: 500; font-size: 12px; white-space: nowrap; }
-        tbody tr:last-child td { border-bottom: none; }
-        code { font-size: 12px; color: #7dd3fc; word-break: break-all; }
-        .pill {
-            display: inline-block; padding: 2px 9px; border-radius: 999px;
-            background: #052e2b; color: #6ee7b7; font-size: 11px;
-            margin: 0 6px 4px 0; white-space: nowrap;
-        }
-        .empty { padding: 16px 18px; color: #64748b; font-size: 13px; }
-        form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
-        input[type=text] {
-            background: #0b1220; border: 1px solid #24324d; color: #e2e8f0;
-            border-radius: 7px; padding: 7px 10px; font-size: 13px; min-width: 320px;
-        }
-        button {
-            background: #1d4ed8; border: none; color: #fff; border-radius: 7px;
-            padding: 7px 14px; font-size: 13px; cursor: pointer;
-        }
-        button.secondary { background: #334155; }
-        button.danger { background: #7f1d1d; }
-        button.small { padding: 4px 10px; font-size: 12px; }
-        .inline { display: inline-flex; }
-        .hashlist { max-height: 180px; overflow: auto; display: grid; gap: 4px; }
-        .ok { color: #34d399; }
-        .warn { color: #fbbf24; }
-        footer { color: #475569; font-size: 12px; }
-    </style>
+    <title>节点工作台 · P2P 文件共享</title>
+    <link rel="stylesheet" th:href="@{/ui/console.css}">
+    <script defer th:src="@{/ui/console.js}"></script>
 </head>
-<body>
-<header>
-    <h1>P2P Peer · 本地节点</h1>
-    <span class="muted">
-        <a href="/">刷新</a> ·
-        <span th:if="${connected}" class="ok">信令已连接</span>
-        <span th:unless="${connected}" class="warn">信令未连接（自动重试中）</span>
-    </span>
-</header>
-
-<main>
-    <div class="banner ok" th:if="${message}" th:text="${message}"></div>
-    <div class="banner err" th:if="${error}" th:text="${error}"></div>
-
-    <div class="cards">
-        <div class="card">
-            <div class="label">peerId</div>
-            <code th:text="${peerId}">peer</code>
-        </div>
-        <div class="card">
-            <div class="num" th:text="${score}">0</div>
-            <div class="label">积分</div>
-        </div>
-        <div class="card">
-            <div class="num" th:text="${fileCount}">0</div>
-            <div class="label">共享文件</div>
-        </div>
-        <div class="card">
-            <div class="num" th:text="|${uptime}s|">0s</div>
-            <div class="label">运行时长</div>
+<body th:attr="data-poll-url=@{/ui/status}" data-poll-interval="2000">
+<a class="skip-link" href="#content">跳到主内容</a>
+<aside class="sidebar">
+    <a class="brand" th:href="@{/}">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span><strong>P2P Peer</strong><small>文件共享</small></span>
+    </a>
+    <nav class="app-nav" aria-label="节点导航">
+        <a href="#discover" aria-current="location"><i class="icon icon-search" aria-hidden="true"></i>资源搜索</a>
+        <a href="#downloads"><i class="icon icon-download" aria-hidden="true"></i>下载任务</a>
+        <a href="#sharing"><i class="icon icon-folder" aria-hidden="true"></i>文件共享</a>
+        <a href="#settings"><i class="icon icon-settings" aria-hidden="true"></i>节点设置</a>
+    </nav>
+    <div class="sidebar-foot">
+        <p class="muted">本机节点 ID</p>
+        <div class="identifier">
+            <code th:text="${peerId}" th:title="${peerId}"></code>
+            <button type="button" class="button button-small button-quiet" aria-label="复制节点 ID"
+                    hidden th:attr="data-copy=${peerId}">复制</button>
         </div>
     </div>
+</aside>
 
-    <div class="muted">候选地址：<code th:text="${candidates}"></code></div>
-    <div class="muted" th:if="${lastPeerId != null}">
-        最近撮合：对端 <code th:text="${lastPeerId}"></code>
-        · 地址 <code th:text="${lastCandidates}"></code>
-        · 中继 <code th:text="${lastRelay}"></code>
-        · 连接状态 <strong th:text="${connectionState}"></strong>
-        <span th:if="${lastConnectMode != null}"
-              th:text="|（${lastConnectMode}，${lastConnectCostMs} ms）|"></span>
-    </div>
-    <div class="banner err" th:if="${lastConnectError}" th:text="${lastConnectError}"></div>
+<main class="workspace" id="content" tabindex="-1">
+    <header class="page-heading">
+        <h1>节点工作台</h1>
+        <div class="page-actions">
+            <span th:replace="~{peer-status :: signal}"></span>
+            <button type="button" class="button button-secondary" data-refresh hidden>刷新</button>
+            <noscript><a class="button button-secondary" href="">刷新</a></noscript>
+        </div>
+    </header>
+    <p class="notice notice-success" role="status" th:if="${message}" th:text="${message}"></p>
+    <p class="notice notice-error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="notice notice-warning" role="status" data-poll-error hidden>状态刷新失败。请使用「刷新」重试。</p>
+    <div class="sr-only" data-announcement aria-live="polite"></div>
 
-    <section>
-        <h2>信令服务器</h2>
-        <div class="body">
-            <form th:action="@{/signaling}" method="post">
-                <input type="text" name="url" th:value="${signalingUrl}"
-                       placeholder="ws://服务器IP:8080/ws">
-                <button type="submit">保存并重连</button>
-                <span th:if="${connected}" class="ok" style="font-size:12px">当前已连接</span>
-                <span th:unless="${connected}" class="warn" style="font-size:12px">当前未连接（自动重试中）</span>
-            </form>
+    <div th:replace="~{peer-status :: metrics}"></div>
+
+    <section class="search-panel" id="discover" aria-labelledby="discover-title">
+        <h2 id="discover-title">搜索共享文件</h2>
+        <form class="input-group search-form" th:action="@{/search}" method="get" role="search">
+            <label class="sr-only" for="keyword">文件名关键字</label>
+            <input type="search" id="keyword" name="keyword" th:value="${keyword}"
+                   placeholder="输入文件名关键字" required>
+            <button type="submit" class="button button-primary">
+                <i class="icon icon-search" aria-hidden="true"></i>搜索
+            </button>
+        </form>
+    </section>
+
+    <section class="panel" th:if="${searchFiles != null}" aria-labelledby="results-title">
+        <header class="panel-heading">
+            <h2 id="results-title">搜索结果</h2>
+            <span class="muted" th:text="|${#lists.size(searchFiles)} 个文件|"></span>
+        </header>
+        <p class="empty-state" th:if="${#lists.isEmpty(searchFiles)}">没有匹配的文件，试试其他关键字。</p>
+        <ul class="item-list" th:unless="${#lists.isEmpty(searchFiles)}">
+            <li th:each="file : ${searchFiles}">
+                <div class="file-result">
+                    <div class="file-summary">
+                        <span class="file-mark" aria-hidden="true"><i class="icon icon-file"></i></span>
+                        <div>
+                            <strong class="breakable" th:text="${file.name}"></strong>
+                            <p class="muted" th:text="|${file.sizeText} · ${file.chunkCount} 块|"></p>
+                        </div>
+                    </div>
+                    <div class="row-actions">
+                        <a class="button button-secondary button-small"
+                           th:href="@{/meta(fileId=${file.fileId},keyword=${keyword})}">查看清单</a>
+                        <form th:if="${file.downloadable}" th:action="@{/download}" method="post">
+                            <input type="hidden" name="fileId" th:value="${file.fileId}">
+                            <input type="hidden" name="keyword" th:value="${keyword}">
+                            <button class="button button-primary button-small" type="submit">
+                                <i class="icon icon-download" aria-hidden="true"></i>下载
+                            </button>
+                        </form>
+                        <span th:unless="${file.downloadable}" class="muted">暂无其他来源</span>
+                    </div>
+                </div>
+                <details class="source-list" th:unless="${#lists.isEmpty(file.holders)}">
+                    <summary th:text="|${#lists.size(file.holders)} 个在线持有者|"></summary>
+                    <ul class="source-items">
+                        <li th:each="holder : ${file.holders}">
+                            <code th:text="${holder.peerId}"></code>
+                            <span class="muted" th:text="|${holder.score} 积分|"></span>
+                            <span class="pill pill-neutral" th:if="${holder.peerId == peerId}">本机</span>
+                            <form th:unless="${holder.peerId == peerId}" th:action="@{/connect}" method="post">
+                                <input type="hidden" name="targetPeerId" th:value="${holder.peerId}">
+                                <input type="hidden" name="fileId" th:value="${file.fileId}">
+                                <input type="hidden" name="keyword" th:value="${keyword}">
+                                <button class="button button-quiet button-small" type="submit">连接</button>
+                            </form>
+                        </li>
+                    </ul>
+                </details>
+            </li>
+        </ul>
+    </section>
+
+    <section class="panel" th:if="${meta != null}" aria-labelledby="manifest-title">
+        <header class="panel-heading">
+            <h2 id="manifest-title">文件清单</h2>
+            <a th:if="${keyword != null and !#strings.isEmpty(keyword)}"
+               th:href="@{/search(keyword=${keyword})}">返回搜索结果</a>
+        </header>
+        <div class="panel-body stack">
+            <strong class="breakable" th:text="${meta.file.name}"></strong>
+            <p class="muted" th:text="|${meta.file.size} 字节 · ${meta.file.chunkCount} 块 · 每块最大 ${meta.file.chunkSize} B|"></p>
+            <dl class="definition-list">
+                <div><dt>文件 ID</dt><dd><code th:text="${meta.file.fileId}"></code></dd></div>
+            </dl>
+            <p class="muted">分块 SHA‑256</p>
+            <ol class="hash-list" start="0" tabindex="0" aria-label="分块 SHA-256 列表">
+                <li th:each="hash, block : ${meta.file.chunkHashes}" th:if="${block.index < 40}">
+                    <code th:text="${hash}"></code>
+                </li>
+            </ol>
+            <p class="muted" th:if="${meta.file.chunkCount > 40}"
+               th:text="|显示前 40 块，共 ${meta.file.chunkCount} 块。|"></p>
         </div>
     </section>
 
-    <section>
-        <h2>共享文件夹</h2>
-        <table>
-            <tbody>
-            <tr th:if="${#lists.isEmpty(sharedDirs)}">
-                <td class="empty">还没有共享目录</td>
-            </tr>
-            <tr th:each="dir : ${sharedDirs}">
-                <td><code th:text="${dir}"></code></td>
-                <td style="width:110px">
-                    <form class="inline" th:action="@{/folders/remove}" method="post">
-                        <input type="hidden" name="path" th:value="${dir}">
-                        <button class="danger small" type="submit">移除</button>
+    <div class="workspace-columns">
+        <section class="panel" id="downloads" aria-labelledby="downloads-title">
+            <header class="panel-heading">
+                <h2 id="downloads-title">下载任务</h2>
+                <a href="#download-dir">下载目录</a>
+            </header>
+            <div th:replace="~{peer-status :: downloads}"></div>
+        </section>
+
+        <section class="panel" id="sharing" aria-labelledby="sharing-title">
+            <header class="panel-heading">
+                <h2 id="sharing-title">共享文件夹</h2>
+                <a href="#local-files">已索引文件</a>
+            </header>
+            <div class="panel-body stack">
+                <p class="muted" th:if="${#lists.isEmpty(sharedDirs)}">添加目录后会自动扫描其中的文件。</p>
+                <ul class="folder-list" th:unless="${#lists.isEmpty(sharedDirs)}">
+                    <li th:each="dir : ${sharedDirs}">
+                        <i class="icon icon-folder" aria-hidden="true"></i>
+                        <code th:text="${dir}"></code>
+                        <form th:action="@{/folders/remove}" method="post">
+                            <input type="hidden" name="path" th:value="${dir}">
+                            <button class="button button-quiet button-small button-remove" type="submit">取消共享</button>
+                        </form>
+                    </li>
+                </ul>
+                <form class="input-group" th:action="@{/folders/add}" method="post">
+                    <label class="sr-only" for="share-path">要共享的目录路径</label>
+                    <input type="text" id="share-path" name="path" placeholder="输入本机目录路径" required>
+                    <button class="button button-secondary" type="submit">添加</button>
+                </form>
+                <div class="row-actions">
+                    <form th:action="@{/folders/pick}" method="post">
+                        <button class="button button-quiet button-small" type="submit">浏览选择目录</button>
                     </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-        <div class="body">
-            <form th:action="@{/folders/add}" method="post">
-                <input type="text" name="path" placeholder="/绝对路径，例如 /Users/xxx/shared">
-                <button type="submit">添加共享目录</button>
-            </form>
-            <form th:action="@{/folders/pick}" method="post">
-                <button class="secondary" type="submit">浏览选择目录…</button>
-                <span class="muted">在 Peer 所在电脑上弹出系统目录选择框</span>
-            </form>
-            <form th:action="@{/folders/rescan}" method="post">
-                <button class="secondary" type="submit">重新扫描并同步索引</button>
-            </form>
-        </div>
-    </section>
+                    <form th:action="@{/folders/rescan}" method="post" th:unless="${#lists.isEmpty(sharedDirs)}">
+                        <button class="button button-quiet button-small" type="submit">重新扫描</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
 
-    <section>
-        <h2>已索引文件</h2>
-        <table>
-            <thead>
-            <tr><th>文件名</th><th>大小</th><th>分块</th><th>fileId</th></tr>
-            </thead>
-            <tbody>
-            <tr th:if="${#lists.isEmpty(files)}">
-                <td colspan="4" class="empty">暂无文件（添加共享目录后自动扫描）</td>
-            </tr>
-            <tr th:each="f : ${files}">
-                <td th:text="${f.name}">file</td>
-                <td th:text="${f.sizeText}">0 B</td>
-                <td th:text="|${f.chunkCount} × ${f.chunkSize} B|">0</td>
-                <td><code th:text="${f.fileId}">id</code></td>
-            </tr>
-            </tbody>
-        </table>
-    </section>
-
-    <section>
-        <h2>下载目录</h2>
-        <div class="body">
-            <form th:action="@{/download-dir}" method="post">
-                <input type="text" name="path" th:value="${downloadDir}">
-                <button type="submit">保存</button>
-            </form>
-        </div>
-    </section>
-
-    <section>
-        <h2>搜索文件（信令索引）</h2>
-        <div class="body">
-            <form th:action="@{/search}" method="get">
-                <input type="text" name="keyword" th:value="${keyword}" placeholder="输入文件名关键字">
-                <button type="submit">搜索</button>
-            </form>
-        </div>
-        <div th:if="${searchResult != null}">
-            <table th:if="${not #lists.isEmpty(searchResult.files)}">
+    <section class="panel" id="local-files" aria-labelledby="local-files-title">
+        <header class="panel-heading"><h2 id="local-files-title">已索引文件</h2></header>
+        <p class="empty-state" th:if="${#lists.isEmpty(files)}">暂无已索引文件。</p>
+        <div class="table-scroll" th:unless="${#lists.isEmpty(files)}" tabindex="0" role="region"
+             aria-labelledby="local-files-title">
+            <table>
                 <thead>
-                <tr><th>文件名</th><th>大小</th><th>分块</th><th>fileId</th><th>持有者 / 操作</th></tr>
+                <tr><th scope="col">文件名</th><th scope="col">大小</th><th scope="col">分块</th><th scope="col">文件 ID</th></tr>
                 </thead>
                 <tbody>
-                <tr th:each="f : ${searchResult.files}">
-                    <td th:text="${f.name}">file</td>
-                    <td th:text="${f.size}">0</td>
-                    <td th:text="${f.chunkCount}">0</td>
-                    <td><code th:text="${f.fileId}">id</code></td>
-                    <td>
-                        <span th:each="h : ${f.holders}">
-                            <span class="pill" th:text="|${h.peerId} · ${h.score}|"></span>
-                            <form class="inline" th:action="@{/connect}" method="post">
-                                <input type="hidden" name="targetPeerId" th:value="${h.peerId}">
-                                <input type="hidden" name="fileId" th:value="${f.fileId}">
-                                <button class="small" type="submit">连接</button>
-                            </form>
-                            <a th:href="@{/meta(fileId=${f.fileId})}">查看清单</a>
-                        </span>
-                        <form class="inline" th:action="@{/download}" method="post">
-                            <input type="hidden" name="fileId" th:value="${f.fileId}">
-                            <button class="small" type="submit">下载</button>
-                        </form>
-                    </td>
+                <tr th:each="file : ${files}">
+                    <th scope="row" class="breakable" th:text="${file.name}"></th>
+                    <td class="nowrap" th:text="${file.sizeText}"></td>
+                    <td class="nowrap" th:text="|${file.chunkCount} × ${file.chunkSize} B|"></td>
+                    <td><code th:text="${file.fileId}"></code></td>
                 </tr>
                 </tbody>
             </table>
-            <p class="empty" th:if="${#lists.isEmpty(searchResult.files)}">没有找到文件</p>
         </div>
     </section>
 
-    <section>
-        <h2>下载任务</h2>
-        <table th:if="${not #lists.isEmpty(downloads)}">
-            <thead>
-            <tr><th>文件名</th><th>进度</th><th>状态</th><th>错误</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="d : ${downloads}">
-                <td th:text="${d.name}"></td>
-                <td th:text="|${d.done}/${d.total}（${d.percent}%）|"></td>
-                <td th:text="${d.status}"></td>
-                <td th:text="${d.error}"></td>
-            </tr>
-            </tbody>
-        </table>
-        <p class="empty" th:if="${#lists.isEmpty(downloads)}">暂无下载任务</p>
-    </section>
-
-    <section th:if="${meta != null}">
-        <h2>文件清单</h2>
-        <div class="body">
-            <div>
-                <strong th:text="${meta.file.name}">file</strong>
-                <span class="muted"
-                      th:text="| ${meta.file.size} 字节 · 块大小 ${meta.file.chunkSize} · 共 ${meta.file.chunkCount} 块|"></span>
+    <section class="panel" id="settings" aria-labelledby="settings-title">
+        <header class="panel-heading"><h2 id="settings-title">节点设置</h2></header>
+        <div class="panel-body stack">
+            <div class="settings-grid">
+                <form class="field" th:action="@{/signaling}" method="post">
+                    <label for="signaling-url">信令服务器</label>
+                    <div class="input-group">
+                        <input type="text" id="signaling-url" name="url" th:value="${signalingUrl}"
+                               placeholder="ws://127.0.0.1:8080/ws" required>
+                        <button class="button button-secondary" type="submit">保存并重连</button>
+                    </div>
+                </form>
+                <form class="field" id="download-dir" th:action="@{/download-dir}" method="post">
+                    <label for="download-path">下载目录</label>
+                    <div class="input-group">
+                        <input type="text" id="download-path" name="path" th:value="${downloadDir}" required>
+                        <button class="button button-secondary" type="submit">保存</button>
+                    </div>
+                </form>
             </div>
-            <div class="hashlist">
-                <code th:each="h, st : ${meta.file.chunkHashes}"
-                      th:if="${st.index < 40}"
-                      th:text="|#${st.index}  ${h}|"></code>
-            </div>
-            <div class="muted" th:if="${meta.file.chunkCount > 40}"
-                 th:text="|仅显示前 40 块，共 ${meta.file.chunkCount} 块|"></div>
+            <details class="diagnostics">
+                <summary>连接诊断</summary>
+                <div th:replace="~{peer-status :: diagnostics}"></div>
+            </details>
         </div>
     </section>
-
-    <footer>数据面（打洞 / 块传输）尚未实现：当前页面完成的是信令链路的注册、检索、清单与撮合。</footer>
 </main>
 </body>
 </html>
